@@ -93,7 +93,7 @@ namespace ECommerce.Infrastructure.Migrations
             migrationBuilder.InsertData(
                 table: "Users",
                 columns: new[] { "Id", "CreatedAt", "Email", "Name", "PasswordHash", "Role" },
-                values: new object[] { new Guid("14a6e9d0-6c83-44fa-9019-60ebf5f525ae"), new DateTime(2026, 5, 30, 4, 20, 55, 879, DateTimeKind.Utc).AddTicks(5925), "admin@ecommerce.com", "Admin", "123456", "Admin" });
+                values: new object[] { new Guid("14a6e9d0-6c83-44fa-9019-60ebf5f525ae"), new DateTime(2026, 5, 30, 4, 20, 55, 879, DateTimeKind.Utc).AddTicks(5925), "admin@ecommerce.com", "Admin", "$2a$11$DAM4Q7MqUKQ8eZMhcRwdTOanf8tG5c2RYD4EiFnbZMwZUr1926Qlm", "Admin" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_OrderItems_OrderId",

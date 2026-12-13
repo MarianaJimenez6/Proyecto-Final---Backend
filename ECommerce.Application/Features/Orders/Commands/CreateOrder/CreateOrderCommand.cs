@@ -1,9 +1,14 @@
 using MediatR;
-using ECommerce.Domain.Entities;
+using ECommerce.Application.Common.DTOs;
 
 namespace ECommerce.Application.Features.Orders.Commands.CreateOrder;
 
 public record CreateOrderCommand(
     Guid UserId,
-    List<CreateOrderItemDto> Items
-) : IRequest<Order>;
+    List<OrderItemCommand> Items
+) : IRequest<OrderDto>;
+
+public record OrderItemCommand(
+    Guid ProductId,
+    int Quantity
+);

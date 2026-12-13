@@ -1,52 +1,87 @@
-# E-Commerce API - Backend (Clean Architecture)
+# Trabajo Final Integrador - Backend (Optativa II)
 
-Proyecto final de la asignatura Backend (Optativa II) - Tecnicatura Universitaria en Desarrollo de Software.
+Proyecto final de la Tecnicatura Universitaria en Desarrollo de Software.
+
+Sistema distribuido: **ECommerce** + **PaymentService**, comunicados por HTTP.
+
+## Opción elegida
+
+**Opción 1 — PaymentService** (recomendada por el profesor).
 
 ## Tecnologías utilizadas
+
 - .NET 8
 - Clean Architecture
 - Entity Framework Core + SQLite
 - MediatR + CQRS
 - FluentValidation
+- JWT
 - Global Exception Handler + ProblemDetails
 
-## Endpoints Principales
+## Regla de negocio del PaymentService
+
+- Si el monto de la orden es **menor a $100.000** → el pago se **Aprueba** (`Approved`).
+- Si el monto es **igual o mayor a $100.000** → el pago se **Rechaza** (`Rejected`).
+
+Según la respuesta:
+- `Approved` → la orden pasa a estado `Confirmed`
+- `Rejected` → la orden pasa a estado `Cancelled`
+- Si el PaymentService no responde → la orden queda en estado `Pending`
+
+## Estructura del repositorio
+
+La raíz del repositorio es el servicio ECommerce. PaymentService está en su propia carpeta, con su solución aparte. Los dos se hablan por HTTP, no por referencias de proyecto.
+
+- `ECommerce.sln` y las carpetas `ECommerce.Api`, `ECommerce.Application`, `ECommerce.Domain`, `ECommerce.Infrastructure`
+- `PaymentService/` → segundo servicio (`PaymentService.sln`)
+
+ECommerce está organizado en 4 capas:
+
+- **Domain**: entidades y reglas de negocio.
+- **Application**: casos de uso (commands y queries), validaciones y MediatR.
+- **Infrastructure**: EF Core, repositorios, JWT y el cliente HTTP de pagos.
+- **Api**: controladores y configuración.
+
+## Endpoints principales
 
 ### Auth
-- `POST /api/auth/login` → Login de usuarios
+- `POST /api/auth/register` → registrar usuario
+- `POST /api/auth/login` → login
 
 ### Products
-- `POST /api/products` → Crear producto
-- `GET /api/products` → Listar productos
-- `GET /api/products/{id}` → Obtener por ID
-- `PUT /api/products/{id}` → Actualizar producto
-- `DELETE /api/products/{id}` → Eliminar producto
+- `POST /api/products` → crear producto
+- `GET /api/products` → listar productos
+- `PUT /api/products/{id}` → actualizar producto
+- `DELETE /api/products/{id}` → eliminar producto
 
 ### Orders
-- `POST /api/orders` → Crear orden
-- `GET /api/orders/{id}` → Obtener orden por ID
-- `GET /api/orders/user/{userId}` → Órdenes de un usuario
+- `POST /api/orders` → crear orden (consulta al PaymentService)
+- `GET /api/orders/{id}` → obtener orden por ID
+- `GET /api/orders/user/{userId}` → órdenes de un usuario
 
-## Arquitectura del Proyecto
+### PaymentService
+- `POST /api/payments/process` → aprobar o rechazar un pago
 
-El proyecto está organizado en **4 capas** siguiendo Clean Architecture:
+## Cómo levantar los servicios
 
-- **Domain**: Entidades, Value Objects, Excepciones de dominio, Interfaces (Ports) y reglas de negocio.
-- **Application**: Casos de uso (Commands y Queries), Validaciones con FluentValidation y MediatR.
-- **Infrastructure**: Implementaciones concretas (EF Core, Repositorios), DbContext y configuraciones.
-- **Api (Presentation)**: Controladores, Middleware y configuración de servicios.
+Hace falta el SDK de .NET 8. Los dos servicios tienen que estar corriendo a la vez. Abrí dos terminales en la raíz del repositorio.
 
-## Principios aplicados
-- Dependency Inversion Principle (DIP)
-- Separación de responsabilidades
-- Reglas de negocio encapsuladas en las entidades
-- Validaciones centralizadas
-- Manejo global de excepciones
+### 1. PaymentService
 
-## Cómo ejecutar el proyecto
+```bash
+cd PaymentService
+dotnet run --project PaymentService.Api
+```
 
-1. Clonar el repositorio
-2. Ejecutar `dotnet restore`
-3. Ejecutar `dotnet ef database update --project ECommerce.Infrastructure --startup-project ECommerce.Api`
-4. Ejecutar `dotnet run --project ECommerce.Api`
-5. Abrir Swagger: `https://localhost:xxxx/swagger`
+Queda en http://localhost:5053
+
+### 2. ECommerce
+
+```bash
+dotnet ef database update --project ECommerce.Infrastructure --startup-project ECommerce.Api
+dotnet run --project ECommerce.Api
+```
+
+Queda en http://localhost:5157. Swagger: http://localhost:5157/swagger
+
+ECommerce llama a PaymentService usando `Services:Payment` en `ECommerce.Api/appsettings.json` (`http://localhost:5053`). Levantá PaymentService primero.

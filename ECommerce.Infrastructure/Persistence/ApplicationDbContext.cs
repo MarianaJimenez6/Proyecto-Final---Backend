@@ -29,9 +29,9 @@ public class ApplicationDbContext : DbContext
         new Product("Casco Moto", "Casco integral", 85.50m, 25, Guid.NewGuid())
     );
 
-    // Seed de usuario de prueba
+    // Seed de usuario de prueba (password: 123456, hasheado con BCrypt)
     modelBuilder.Entity<User>().HasData(
-        new User("Admin", "admin@ecommerce.com", "123456", "Admin")
+        new User("Admin", "admin@ecommerce.com", "$2a$11$DAM4Q7MqUKQ8eZMhcRwdTOanf8tG5c2RYD4EiFnbZMwZUr1926Qlm", "Admin")
     );
 
     base.OnModelCreating(modelBuilder);

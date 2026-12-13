@@ -1,6 +1,6 @@
 using MediatR;
-using ECommerce.Domain.Entities;
+using ECommerce.Application.Common.DTOs;
 
 namespace ECommerce.Application.Features.Orders.Queries.GetOrderById;
 
-public record GetOrderByIdQuery(Guid OrderId) : IRequest<Order?>;
+public record GetOrderByIdQuery(Guid OrderId) : IRequest<OrderDto?>;

@@ -169,7 +169,7 @@ namespace ECommerce.Infrastructure.Migrations
                             CreatedAt = new DateTime(2026, 5, 30, 4, 20, 55, 879, DateTimeKind.Utc).AddTicks(5925),
                             Email = "admin@ecommerce.com",
                             Name = "Admin",
-                            PasswordHash = "123456",
+                            PasswordHash = "$2a$11$DAM4Q7MqUKQ8eZMhcRwdTOanf8tG5c2RYD4EiFnbZMwZUr1926Qlm",
                             Role = "Admin"
                         });
                 });

@@ -45,4 +45,14 @@ public class Order : BaseEntity
         _items.Add(item);
         Total += item.Subtotal;
     }
+
+    public void MarkAsConfirmed()
+{
+    Status = OrderStatus.Confirmed;
+}
+
+public void MarkAsCancelled()
+{
+    Status = OrderStatus.Cancelled;
+}
 }

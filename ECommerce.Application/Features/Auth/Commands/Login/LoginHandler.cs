@@ -1,63 +1,42 @@
 // ECommerce.Application/Features/Auth/Commands/Login/LoginHandler.cs
 
 using MediatR;
-using Microsoft.Extensions.Configuration;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
-using Microsoft.IdentityModel.Tokens;
-
-// Usings importantes para User e IUserRepository
+using ECommerce.Application.Common.Interfaces;
 using ECommerce.Application.Interfaces;
 using ECommerce.Domain.Entities;
+using ECommerce.Application.Common.DTOs; 
+using BCrypt.Net;                    
 
 namespace ECommerce.Application.Features.Auth.Commands.Login;
 
 public class LoginHandler : IRequestHandler<LoginCommand, LoginResponse>
 {
     private readonly IUserRepository _userRepository;
-    private readonly IConfiguration _configuration;
+    private readonly IJwtService _jwtService;
 
-    public LoginHandler(IUserRepository userRepository, IConfiguration configuration)
+    public LoginHandler(IUserRepository userRepository, IJwtService jwtService)
     {
         _userRepository = userRepository;
-        _configuration = configuration;
+        _jwtService = jwtService;
     }
 
     public async Task<LoginResponse> Handle(LoginCommand command, CancellationToken cancellationToken)
     {
         var user = await _userRepository.GetByEmailAsync(command.Email, cancellationToken);
 
-        if (user == null || user.PasswordHash != command.Password)
+        if (user == null)
         {
             throw new UnauthorizedAccessException("Credenciales inválidas");
         }
 
-        var token = GenerateJwtToken(user);
+        // usar el nombre totalmente calificado para evitar ambigüedades
+        if (!BCrypt.Net.BCrypt.Verify(command.Password, user.PasswordHash))
+        {
+            throw new UnauthorizedAccessException("Credenciales inválidas");
+        }
+
+        var token = _jwtService.GenerateToken(user.Id, user.Email, user.Name, user.Role);
 
         return new LoginResponse(token, user.Email, user.Name, user.Role);
-    }
-
-    private string GenerateJwtToken(User user)
-    {
-        var claims = new[]
-        {
-            new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new Claim(ClaimTypes.Email, user.Email),
-            new Claim(ClaimTypes.Name, user.Name),
-            new Claim(ClaimTypes.Role, user.Role)
-        };
-
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]!));
-        var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-
-        var token = new JwtSecurityToken(
-            issuer: _configuration["Jwt:Issuer"],
-            audience: _configuration["Jwt:Audience"],
-            claims: claims,
-            expires: DateTime.UtcNow.AddHours(24),
-            signingCredentials: creds);
-
-        return new JwtSecurityTokenHandler().WriteToken(token);
     }
 }
