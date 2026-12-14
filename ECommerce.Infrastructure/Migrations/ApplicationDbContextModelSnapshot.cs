@@ -15,12 +15,11 @@ namespace ECommerce.Infrastructure.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "8.0.8");
+            modelBuilder.HasAnnotation("ProductVersion", "8.0.11");
 
             modelBuilder.Entity("ECommerce.Domain.Entities.Order", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("CreatedAt")
@@ -45,7 +44,6 @@ namespace ECommerce.Infrastructure.Migrations
             modelBuilder.Entity("ECommerce.Domain.Entities.OrderItem", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("OrderId")
@@ -70,7 +68,6 @@ namespace ECommerce.Infrastructure.Migrations
             modelBuilder.Entity("ECommerce.Domain.Entities.Product", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("CategoryId")
@@ -81,13 +78,16 @@ namespace ECommerce.Infrastructure.Migrations
 
                     b.Property<string>("Description")
                         .IsRequired()
+                        .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
                         .IsRequired()
+                        .HasMaxLength(150)
                         .HasColumnType("TEXT");
 
                     b.Property<decimal>("Price")
+                        .HasPrecision(18, 2)
                         .HasColumnType("TEXT");
 
                     b.Property<int>("Stock")
@@ -95,45 +95,12 @@ namespace ECommerce.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Products");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("21dbb3c4-00b7-42ed-aa0a-94b50ef47a9d"),
-                            CategoryId = new Guid("337bbf57-e7b7-43ea-9982-3af938953a7a"),
-                            CreatedAt = new DateTime(2026, 5, 30, 4, 20, 55, 879, DateTimeKind.Utc).AddTicks(5679),
-                            Description = "Laptop gaming i7",
-                            Name = "Laptop Dell",
-                            Price = 1200.99m,
-                            Stock = 15
-                        },
-                        new
-                        {
-                            Id = new Guid("d4d0143e-c68f-401d-b3a6-b3106cc618e3"),
-                            CategoryId = new Guid("1b3693f0-4237-4aec-9094-51e782045574"),
-                            CreatedAt = new DateTime(2026, 5, 30, 4, 20, 55, 879, DateTimeKind.Utc).AddTicks(5685),
-                            Description = "Celular Apple",
-                            Name = "Iphone 15",
-                            Price = 899.99m,
-                            Stock = 8
-                        },
-                        new
-                        {
-                            Id = new Guid("66bc6484-ab57-42dd-bbf0-6e5a4515548c"),
-                            CategoryId = new Guid("d16bc36d-e5e9-4f0a-b38a-8a365c158d0c"),
-                            CreatedAt = new DateTime(2026, 5, 30, 4, 20, 55, 879, DateTimeKind.Utc).AddTicks(5701),
-                            Description = "Casco integral",
-                            Name = "Casco Moto",
-                            Price = 85.50m,
-                            Stock = 25
-                        });
+                    b.ToTable("Products", (string)null);
                 });
 
             modelBuilder.Entity("ECommerce.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("CreatedAt")
@@ -141,10 +108,12 @@ namespace ECommerce.Infrastructure.Migrations
 
                     b.Property<string>("Email")
                         .IsRequired()
+                        .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
                         .IsRequired()
+                        .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("PasswordHash")
@@ -153,22 +122,15 @@ namespace ECommerce.Infrastructure.Migrations
 
                     b.Property<string>("Role")
                         .IsRequired()
+                        .HasMaxLength(20)
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
-                    b.ToTable("Users");
+                    b.HasIndex("Email")
+                        .IsUnique();
 
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("14a6e9d0-6c83-44fa-9019-60ebf5f525ae"),
-                            CreatedAt = new DateTime(2026, 5, 30, 4, 20, 55, 879, DateTimeKind.Utc).AddTicks(5925),
-                            Email = "admin@ecommerce.com",
-                            Name = "Admin",
-                            PasswordHash = "$2a$11$DAM4Q7MqUKQ8eZMhcRwdTOanf8tG5c2RYD4EiFnbZMwZUr1926Qlm",
-                            Role = "Admin"
-                        });
+                    b.ToTable("Users", (string)null);
                 });
 
             modelBuilder.Entity("ECommerce.Domain.Entities.OrderItem", b =>

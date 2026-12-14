@@ -27,6 +27,9 @@ public class PaymentClient : IPaymentClient
         var result = await response.Content.ReadFromJsonAsync<ProcessPaymentResponse>(
             cancellationToken: cancellationToken);
 
-        return result!;
+        if (result is null)
+            throw new HttpRequestException("PaymentService devolvió una respuesta vacía.");
+
+        return result;
     }
 }

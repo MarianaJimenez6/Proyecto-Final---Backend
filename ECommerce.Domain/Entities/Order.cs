@@ -21,12 +21,12 @@ public class Order : BaseEntity
     private readonly List<OrderItem> _items = new();
     public IReadOnlyCollection<OrderItem> Items => _items.AsReadOnly();
 
-    private Order() { } // Constructor vacío para EF Core
+    private Order() { }
 
     public Order(Guid userId)
     {
         if (userId == Guid.Empty)
-            throw new ArgumentException("El UserId es obligatorio");
+            throw new DomainRuleException("El UserId es obligatorio.");
 
         UserId = userId;
         CreatedAt = DateTime.UtcNow;
@@ -37,9 +37,9 @@ public class Order : BaseEntity
     public void AddItem(Product product, int quantity)
     {
         if (quantity <= 0)
-            throw new ArgumentException("La cantidad debe ser mayor a cero");
+            throw new DomainRuleException("La cantidad debe ser mayor a cero.");
 
-        product.ReduceStock(quantity); // Regla de negocio
+        product.ReduceStock(quantity);
 
         var item = new OrderItem(Id, product.Id, product.Price, quantity);
         _items.Add(item);
@@ -47,12 +47,18 @@ public class Order : BaseEntity
     }
 
     public void MarkAsConfirmed()
-{
-    Status = OrderStatus.Confirmed;
-}
+    {
+        if (Status != OrderStatus.Pending)
+            throw new DomainRuleException($"No se puede confirmar una orden en estado {Status}.");
 
-public void MarkAsCancelled()
-{
-    Status = OrderStatus.Cancelled;
-}
+        Status = OrderStatus.Confirmed;
+    }
+
+    public void MarkAsCancelled()
+    {
+        if (Status != OrderStatus.Pending)
+            throw new DomainRuleException($"No se puede cancelar una orden en estado {Status}.");
+
+        Status = OrderStatus.Cancelled;
+    }
 }

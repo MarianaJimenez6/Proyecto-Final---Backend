@@ -36,9 +36,15 @@ public class JwtService : IJwtService
             issuer: _configuration["Jwt:Issuer"],
             audience: _configuration["Jwt:Audience"],
             claims: claims,
-            expires: DateTime.UtcNow.AddHours(24),
+            expires: DateTime.UtcNow.AddMinutes(ExpiresInMinutes()),
             signingCredentials: creds);
 
         return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+
+    private int ExpiresInMinutes()
+    {
+        var raw = _configuration["Jwt:ExpiresInMinutes"];
+        return int.TryParse(raw, out var minutes) && minutes > 0 ? minutes : 60;
     }
 }

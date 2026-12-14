@@ -1,4 +1,5 @@
-// ECommerce.Domain/Entities/Product.cs
+using ECommerce.Domain.Exceptions;
+
 namespace ECommerce.Domain.Entities;
 
 public class Product
@@ -11,35 +12,54 @@ public class Product
     public Guid CategoryId { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
-    // Constructor privado para EF Core
     private Product() { }
 
-    // Constructor de negocio — valida las reglas del dominio
     public Product(string name, string description, decimal price, int stock, Guid categoryId)
     {
         if (string.IsNullOrWhiteSpace(name))
-            throw new ArgumentException("El nombre es obligatorio.");
-        if (price < 0) throw new ArgumentException("El precio no puede ser negativo.");
-        if (stock < 0) throw new ArgumentException("El stock no puede ser negativo.");
+            throw new DomainRuleException("El nombre es obligatorio.");
+        if (price < 0)
+            throw new DomainRuleException("El precio no puede ser negativo.");
+        if (stock < 0)
+            throw new DomainRuleException("El stock no puede ser negativo.");
 
-        Id          = Guid.NewGuid();
-        Name        = name;
+        Id = Guid.NewGuid();
+        Name = name;
         Description = description;
-        Price       = price;
-        Stock       = stock;
-        CategoryId  = categoryId;
-        CreatedAt   = DateTime.UtcNow;
+        Price = price;
+        Stock = stock;
+        CategoryId = categoryId;
+        CreatedAt = DateTime.UtcNow;
     }
- // Métodos de negocio
-    public void UpdatePrice(decimal newPrice)
+
+    public void UpdateDetails(string name, string description, decimal price, int stock)
     {
-        if (newPrice < 0) throw new ArgumentException("Precio inválido.");
-        Price = newPrice;
+        if (string.IsNullOrWhiteSpace(name))
+            throw new DomainRuleException("El nombre es obligatorio.");
+        if (price < 0 || stock < 0)
+            throw new DomainRuleException("El precio y el stock no pueden ser negativos.");
+
+        Name = name;
+        Description = description;
+        Price = price;
+        Stock = stock;
     }
 
     public void ReduceStock(int quantity)
     {
-        if (quantity > Stock) throw new InvalidOperationException("Stock insuficiente.");
+        if (quantity <= 0)
+            throw new DomainRuleException("La cantidad debe ser mayor a cero.");
+        if (quantity > Stock)
+            throw new InsufficientStockException(Name, quantity, Stock);
+
         Stock -= quantity;
+    }
+
+    public void RestoreStock(int quantity)
+    {
+        if (quantity <= 0)
+            throw new DomainRuleException("La cantidad a restaurar debe ser mayor a cero.");
+
+        Stock += quantity;
     }
 }

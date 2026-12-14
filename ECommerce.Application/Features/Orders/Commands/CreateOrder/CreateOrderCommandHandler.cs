@@ -1,8 +1,11 @@
 using MediatR;
-using ECommerce.Domain.Entities;
-using ECommerce.Application.Interfaces;
+using Microsoft.Extensions.Logging;
 using ECommerce.Application.Common.DTOs;
 using ECommerce.Application.Common.Interfaces;
+using ECommerce.Application.Common.Mapping;
+using ECommerce.Application.Interfaces;
+using ECommerce.Domain.Entities;
+using ECommerce.Domain.Exceptions;
 
 namespace ECommerce.Application.Features.Orders.Commands.CreateOrder;
 
@@ -11,75 +14,76 @@ public class CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, Ord
     private readonly IOrderRepository _orderRepository;
     private readonly IProductRepository _productRepository;
     private readonly IPaymentClient _paymentClient;
+    private readonly ICurrentUserService _currentUser;
+    private readonly ILogger<CreateOrderCommandHandler> _logger;
 
     public CreateOrderCommandHandler(
         IOrderRepository orderRepository,
         IProductRepository productRepository,
-        IPaymentClient paymentClient)
+        IPaymentClient paymentClient,
+        ICurrentUserService currentUser,
+        ILogger<CreateOrderCommandHandler> logger)
     {
         _orderRepository = orderRepository;
         _productRepository = productRepository;
         _paymentClient = paymentClient;
+        _currentUser = currentUser;
+        _logger = logger;
     }
 
     public async Task<OrderDto> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
     {
-        if (request.Items == null || request.Items.Count == 0)
-            throw new ArgumentException("La orden debe tener al menos un producto.");
-
-        var order = new Order(request.UserId);
+        var order = new Order(_currentUser.UserId);
+        var products = new List<Product>();
 
         foreach (var itemDto in request.Items)
         {
             var product = await _productRepository.GetByIdAsync(itemDto.ProductId, cancellationToken);
-            
             if (product == null)
-                throw new KeyNotFoundException($"Producto con ID {itemDto.ProductId} no encontrado.");
+                throw new NotFoundException("Producto", itemDto.ProductId);
 
             order.AddItem(product, itemDto.Quantity);
+            products.Add(product);
         }
 
-        // Guardamos la orden primero (estado inicial)
         await _orderRepository.AddAsync(order, cancellationToken);
 
-        // === Llamada al PaymentService ===
-try
-{
-    var paymentRequest = new ProcessPaymentRequest(order.Id, order.Total);
-    var paymentResponse = await _paymentClient.ProcessPaymentAsync(paymentRequest, cancellationToken);
+        ProcessPaymentResponse? paymentResponse = null;
+        try
+        {
+            paymentResponse = await _paymentClient.ProcessPaymentAsync(
+                new ProcessPaymentRequest(order.Id, order.Total),
+                cancellationToken);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or TimeoutException)
+        {
+            _logger.LogWarning(
+                ex,
+                "PaymentService no respondió para la orden {OrderId}. La orden queda Pending.",
+                order.Id);
+        }
 
-    if (paymentResponse.Status == "Approved")
-    {
-        order.MarkAsConfirmed();
-    }
-    else
-    {
-        order.MarkAsCancelled();
-    }
+        if (paymentResponse is not null)
+        {
+            if (paymentResponse.Status == "Approved")
+            {
+                order.MarkAsConfirmed();
+            }
+            else
+            {
+                foreach (var item in order.Items)
+                {
+                    var product = products.First(p => p.Id == item.ProductId);
+                    product.RestoreStock(item.Quantity);
+                }
 
-    await _orderRepository.UpdateAsync(order, cancellationToken);
-}
-catch (Exception)
-{
-    // El PaymentService no respondió o falló.
-    // Dejamos la orden en Pending y podríamos loguear el error.
-    // Opcional: order.MarkAsPending(); // si tenés ese método
-    // Por ahora simplemente no cambiamos el estado.
-}
+                order.MarkAsCancelled();
+            }
 
-        return new OrderDto(
-            order.Id,
-            order.UserId,
-            order.CreatedAt,
-            order.Status.ToString(),
-            order.Total,
-            order.Items.Select(i => new OrderItemDto(
-                i.ProductId,
-                "",
-                i.UnitPrice,
-                i.Quantity,
-                i.Subtotal
-            )).ToList()
-        );
+            await _orderRepository.UpdateAsync(order, cancellationToken);
+        }
+
+        var names = products.ToDictionary(p => p.Id, p => p.Name);
+        return OrderMapper.ToDto(order, names);
     }
 }

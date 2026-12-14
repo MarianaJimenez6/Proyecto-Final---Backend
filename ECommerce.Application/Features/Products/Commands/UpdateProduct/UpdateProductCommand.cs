@@ -8,4 +8,4 @@ public record UpdateProductCommand(
     string Description,
     decimal Price,
     int Stock
-) : IRequest<bool>;
+) : IRequest<Unit>;

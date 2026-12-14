@@ -1,5 +1,4 @@
 using FluentValidation;
-using ECommerce.Application.Features.Orders.Commands.CreateOrder;
 
 namespace ECommerce.Application.Features.Orders.Commands.CreateOrder;
 
@@ -7,9 +6,6 @@ public class CreateOrderCommandValidator : AbstractValidator<CreateOrderCommand>
 {
     public CreateOrderCommandValidator()
     {
-        RuleFor(x => x.UserId)
-            .NotEmpty().WithMessage("El UserId es obligatorio.");
-
         RuleFor(x => x.Items)
             .NotEmpty().WithMessage("La orden debe contener al menos un producto.");
 

@@ -1,9 +1,10 @@
 using MediatR;
 using ECommerce.Application.Interfaces;
+using ECommerce.Domain.Exceptions;
 
 namespace ECommerce.Application.Features.Products.Commands.UpdateProduct;
 
-public class UpdateProductHandler : IRequestHandler<UpdateProductCommand, bool>
+public class UpdateProductHandler : IRequestHandler<UpdateProductCommand, Unit>
 {
     private readonly IProductRepository _repository;
 
@@ -12,25 +13,14 @@ public class UpdateProductHandler : IRequestHandler<UpdateProductCommand, bool>
         _repository = repository;
     }
 
-    public async Task<bool> Handle(UpdateProductCommand command, CancellationToken cancellationToken)
+    public async Task<Unit> Handle(UpdateProductCommand command, CancellationToken cancellationToken)
     {
         var existing = await _repository.GetByIdAsync(command.Id, cancellationToken);
         if (existing == null)
-            return false;
+            throw new NotFoundException("Producto", command.Id);
 
-        // Creamos un nuevo producto con los datos actualizados
-        var updatedProduct = new ECommerce.Domain.Entities.Product(
-            command.Name,
-            command.Description,
-            command.Price,
-            command.Stock,
-            existing.CategoryId
-        );
-
-        // Copiamos el ID (solución simple)
-        updatedProduct.GetType().GetProperty("Id")!.SetValue(updatedProduct, command.Id);
-
-        await _repository.UpdateAsync(updatedProduct, cancellationToken);
-        return true;
+        existing.UpdateDetails(command.Name, command.Description, command.Price, command.Stock);
+        await _repository.UpdateAsync(existing, cancellationToken);
+        return Unit.Value;
     }
 }

@@ -2,4 +2,4 @@ using MediatR;
 
 namespace ECommerce.Application.Features.Products.Commands.DeleteProduct;
 
-public record DeleteProductCommand(Guid Id) : IRequest<bool>;
+public record DeleteProductCommand(Guid Id) : IRequest<Unit>;

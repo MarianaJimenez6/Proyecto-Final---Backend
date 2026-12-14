@@ -20,6 +20,18 @@ public class ProductRepository : IProductRepository
         return await _context.Products.FindAsync([id], ct);
     }
 
+    public async Task<IReadOnlyList<Product>> GetByIdsAsync(IEnumerable<Guid> ids, CancellationToken ct = default)
+    {
+        var idList = ids.Distinct().ToList();
+        if (idList.Count == 0)
+            return Array.Empty<Product>();
+
+        return await _context.Products
+            .AsNoTracking()
+            .Where(p => idList.Contains(p.Id))
+            .ToListAsync(ct);
+    }
+
     public async Task<IEnumerable<Product>> GetAllAsync(CancellationToken ct = default)
     {
         return await _context.Products

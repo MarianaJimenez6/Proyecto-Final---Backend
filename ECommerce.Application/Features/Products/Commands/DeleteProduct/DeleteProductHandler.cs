@@ -1,9 +1,10 @@
 using MediatR;
 using ECommerce.Application.Interfaces;
+using ECommerce.Domain.Exceptions;
 
 namespace ECommerce.Application.Features.Products.Commands.DeleteProduct;
 
-public class DeleteProductHandler : IRequestHandler<DeleteProductCommand, bool>
+public class DeleteProductHandler : IRequestHandler<DeleteProductCommand, Unit>
 {
     private readonly IProductRepository _repository;
 
@@ -12,13 +13,13 @@ public class DeleteProductHandler : IRequestHandler<DeleteProductCommand, bool>
         _repository = repository;
     }
 
-    public async Task<bool> Handle(DeleteProductCommand command, CancellationToken cancellationToken)
+    public async Task<Unit> Handle(DeleteProductCommand command, CancellationToken cancellationToken)
     {
         var product = await _repository.GetByIdAsync(command.Id, cancellationToken);
         if (product == null)
-            return false;
+            throw new NotFoundException("Producto", command.Id);
 
         await _repository.DeleteAsync(command.Id, cancellationToken);
-        return true;
+        return Unit.Value;
     }
 }

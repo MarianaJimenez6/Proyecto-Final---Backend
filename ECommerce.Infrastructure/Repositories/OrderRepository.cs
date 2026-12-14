@@ -17,6 +17,7 @@ public class OrderRepository : IOrderRepository
     public async Task<Order?> GetByIdWithItemsAsync(Guid id, CancellationToken ct = default)
     {
         return await _context.Orders
+            .AsNoTracking()
             .Include(o => o.Items)
             .FirstOrDefaultAsync(o => o.Id == id, ct);
     }
@@ -25,6 +26,7 @@ public class OrderRepository : IOrderRepository
     {
         return await _context.Orders
             .AsNoTracking()
+            .Include(o => o.Items)
             .Where(o => o.UserId == userId)
             .OrderByDescending(o => o.CreatedAt)
             .ToListAsync(ct);

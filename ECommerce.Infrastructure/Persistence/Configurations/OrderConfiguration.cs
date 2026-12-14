@@ -12,6 +12,7 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.ToTable("Orders");
 
         builder.HasKey(o => o.Id);
+        builder.Property(o => o.Id).ValueGeneratedNever();
 
         builder.Property(o => o.UserId).IsRequired();
         builder.Property(o => o.CreatedAt).IsRequired();
@@ -27,6 +28,9 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.HasMany(o => o.Items)
                .WithOne()
                .HasForeignKey(i => i.OrderId)
-               .OnDelete(DeleteBehavior.Cascade); // Si borro la orden, borro sus items
+               .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Navigation(o => o.Items)
+               .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

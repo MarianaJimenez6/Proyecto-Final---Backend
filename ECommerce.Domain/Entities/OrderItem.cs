@@ -1,4 +1,5 @@
-// ECommerce.Domain/Entities/OrderItem.cs
+using ECommerce.Domain.Exceptions;
+
 namespace ECommerce.Domain.Entities;
 
 public class OrderItem : BaseEntity
@@ -10,10 +11,17 @@ public class OrderItem : BaseEntity
 
     public decimal Subtotal => UnitPrice * Quantity;
 
-    private OrderItem() { } // Para EF Core
+    private OrderItem() { }
 
     public OrderItem(Guid orderId, Guid productId, decimal unitPrice, int quantity)
     {
+        if (productId == Guid.Empty)
+            throw new DomainRuleException("El producto es obligatorio.");
+        if (unitPrice < 0)
+            throw new DomainRuleException("El precio no puede ser negativo.");
+        if (quantity <= 0)
+            throw new DomainRuleException("La cantidad debe ser mayor a cero.");
+
         OrderId = orderId;
         ProductId = productId;
         UnitPrice = unitPrice;

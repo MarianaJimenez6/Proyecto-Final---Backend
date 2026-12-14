@@ -1,7 +1,6 @@
 using MediatR;
-using Microsoft.AspNetCore.Mvc;
-
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using ECommerce.Application.Features.Products.Commands.CreateProduct;
 using ECommerce.Application.Features.Products.Commands.UpdateProduct;
 using ECommerce.Application.Features.Products.Commands.DeleteProduct;
@@ -21,34 +20,43 @@ public class ProductsController : ControllerBase
         _mediator = mediator;
     }
 
-    [HttpPost]
-    public async Task<IActionResult> Create([FromBody] CreateProductCommand command)
+    [HttpGet]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
-        var result = await _mediator.Send(command);
+        var result = await _mediator.Send(new GetAllProductsQuery(), cancellationToken);
         return Ok(result);
     }
 
-    [HttpGet]
-    public async Task<IActionResult> GetAll()
+    [HttpPost]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Create(
+        [FromBody] CreateProductCommand command,
+        CancellationToken cancellationToken)
     {
-        var result = await _mediator.Send(new GetAllProductsQuery());
-        return Ok(result);
+        var result = await _mediator.Send(command, cancellationToken);
+        return Created($"/api/products/{result.Id}", result);
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> Update(Guid id, [FromBody] UpdateProductCommand command)
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Update(
+        Guid id,
+        [FromBody] UpdateProductCommand command,
+        CancellationToken cancellationToken)
     {
         if (id != command.Id)
-            return BadRequest("El ID de la URL no coincide con el del cuerpo");
+            throw new ArgumentException("El ID de la URL no coincide con el del cuerpo.");
 
-        var result = await _mediator.Send(command);
-        return result ? Ok("Producto actualizado correctamente") : NotFound();
+        await _mediator.Send(command, cancellationToken);
+        return NoContent();
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(Guid id)
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
-        var result = await _mediator.Send(new DeleteProductCommand(id));
-        return result ? Ok("Producto eliminado correctamente") : NotFound();
+        await _mediator.Send(new DeleteProductCommand(id), cancellationToken);
+        return NoContent();
     }
 }

@@ -1,4 +1,5 @@
 using MediatR;
+using ECommerce.Application.Common.DTOs;
 
 namespace ECommerce.Application.Features.Products.Commands.CreateProduct;
 
@@ -9,5 +10,3 @@ public record CreateProductCommand(
     int Stock,
     Guid CategoryId
 ) : IRequest<CreateProductResponse>;
-
-public record CreateProductResponse(Guid Id, string Name, decimal Price, int Stock);
